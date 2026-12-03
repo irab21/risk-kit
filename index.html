@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Offer in 90 Days</title>
+<meta name="description" content="A day-by-day study and job-search dashboard, traced to the book: today's tasks, progress, streaks and an early-warning monitor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Courier+Prime:wght@400;700&display=swap">
+<style>
+/* Layout: a three-column "almanac" — widgets in the left and right margins, today's page in the centre. */
+:root{
+  --parchment:#F1E6D1; --parchment-2:#E7D8BC; --card:#F8F1E3; --ink:#2B2018; --ink-2:#5D4A39; --rule:#CDB893;
+  --walnut:#5C3A21; --rust:#A24E1E; --ochre:#B8862F; --olive:#5B6A2C; --moss:#3E4A22; --olive-soft:#DCDDBA;
+  --alert:#8E2C22; --alert-soft:#F0D3C7; --warn-soft:#F1E1BA; --good-soft:#DFE2C3;
+  --shadow:0 1px 0 rgba(92,58,33,.08), 0 8px 24px -16px rgba(60,35,15,.45);
+  --display:"IM Fell English", "Iowan Old Style", Georgia, serif;
+  --caps:"IM Fell English SC", "IM Fell English", Georgia, serif;
+  --body:"EB Garamond", "Iowan Old Style", Georgia, serif;
+  --mono:"Courier Prime", "Courier New", ui-monospace, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --parchment:#1B1510; --parchment-2:#2A2119; --card:#231B14; --ink:#EEE2CB; --ink-2:#BFAA8C; --rule:#4B3B2B;
+  --walnut:#D2A578; --rust:#DE8650; --ochre:#D9B25C; --olive:#A9B56F; --moss:#C5CE8E; --olive-soft:#343A1F;
+  --alert:#E58068; --alert-soft:#4A221A; --warn-soft:#45371A; --good-soft:#2E3420;
+  --shadow:0 1px 0 rgba(0,0,0,.3), 0 10px 26px -16px rgba(0,0,0,.8); color-scheme: dark; } }
+:root[data-theme="dark"]{
+  --parchment:#1B1510; --parchment-2:#2A2119; --card:#231B14; --ink:#EEE2CB; --ink-2:#BFAA8C; --rule:#4B3B2B;
+  --walnut:#D2A578; --rust:#DE8650; --ochre:#D9B25C; --olive:#A9B56F; --moss:#C5CE8E; --olive-soft:#343A1F;
+  --alert:#E58068; --alert-soft:#4A221A; --warn-soft:#45371A; --good-soft:#2E3420;
+  --shadow:0 1px 0 rgba(0,0,0,.3), 0 10px 26px -16px rgba(0,0,0,.8); color-scheme: dark; }
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--parchment); color:var(--ink); font:400 17.5px/1.45 var(--body); -webkit-font-smoothing:antialiased;
+  padding-block:20px 28px; padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px));
+  background-image:radial-gradient(ellipse at top, rgba(184,134,47,.10), transparent 60%);}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--rust); outline-offset:2px; border-radius:4px}
+img{max-width:100%; display:block}
+.tnum{font-variant-numeric:tabular-nums}
+
+.app{display:grid; grid-template-columns:minmax(250px,285px) minmax(0,1fr) minmax(260px,305px); gap:22px; max-width:1480px; margin:0 auto; align-items:start}
+.rail{display:flex; flex-direction:column; gap:18px; min-width:0}
+.center{display:flex; flex-direction:column; gap:18px; min-width:0}
+.app[data-mode="left"],.app[data-mode="right"],.app[data-mode="today"]{grid-template-columns:minmax(0,1fr); max-width:760px}
+.app[data-mode="left"] .center,.app[data-mode="left"] .rail.right,
+.app[data-mode="right"] .center,.app[data-mode="right"] .rail.left,
+.app[data-mode="today"] .rail{display:none}
+/* Layout sizes are chosen by fitLayout() (bottom of the script), not by media queries, so a
+   narrow Notion embed on a laptop keeps all three columns (scaled down) instead of stacking. */
+html.mid body{padding-left:10px; padding-right:10px}
+html.mid .app[data-mode="full"]{grid-template-columns:minmax(185px,21%) minmax(0,1fr) minmax(195px,23%); gap:14px}
+html.mid .app[data-mode="full"] .card{padding:14px 14px}
+html.mid .app[data-mode="full"] .willow{margin:-14px -14px 12px}
+html.mid .app[data-mode="full"] .ring-wrap{flex-wrap:wrap; justify-content:center}
+html.mid .app[data-mode="full"] .bars{flex-basis:100%}
+html.mid .app[data-mode="full"] .crest .day-big{font-size:50.5px}
+html.mid .app[data-mode="full"] .streak-nums{gap:12px}
+html.mid .app[data-mode="full"] .streak-nums b{font-size:28.5px}
+html.mid .app[data-mode="full"] .banner .txt{padding:18px 18px; padding-top:44px}
+/* Phones and tablets only: stack */
+html.stack .app[data-mode="full"]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+html.stack .app[data-mode="full"] .center{grid-column:1 / -1; order:-1}
+html.stack1 .app[data-mode="full"]{grid-template-columns:minmax(0,1fr)}
+/* Single-widget embeds (#left / #today / #right) sit in narrow Notion columns: tighter edges */
+html.single body{padding:6px 6px 10px; background-image:none}
+html.single .app{gap:14px}
+html.p6 body{padding:10px 16px} html.p6 footer.credits{margin:0 auto}
+html.p4 body{padding:10px 16px; background-image:none} html.p4 .bookmap{margin-top:0}
+
+.cont{padding:2px 2px 0}
+.fill{display:none}
+html.parts .app{align-items:stretch}
+html.parts .fill{display:block; flex:1 1 0; min-height:0; position:relative; margin-top:-18px}
+.fill > .card{position:absolute; left:0; right:0; top:18px; bottom:0; padding:12px; display:flex}
+.fill .frame{flex:1; display:flex; min-height:0}
+.fill img{width:100%; height:100%; object-fit:cover; filter:saturate(.92) sepia(.08)}
+.keys ul{margin:10px 0 0; padding:0; list-style:none}
+.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+.notebook textarea.lined{display:block; margin-top:12px; min-height:470px; resize:vertical; font:400 17.5px/30px var(--body); padding:6px 14px 6px 48px;
+  background-color:var(--parchment); background-attachment:local;
+  background-image:linear-gradient(90deg, transparent 36px, rgba(162,78,30,.45) 36px, rgba(162,78,30,.45) 37px, transparent 37px),
+                   linear-gradient(transparent 29px, var(--rule) 29px);
+  background-size:100% 100%, 100% 30px; background-position:0 0, 0 6px}
+.nb-foot{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:8px}
+.page{display:block; width:100%; text-align:left; background:none; border:0; border-top:1px dashed var(--rule); padding:8px 0; color:var(--ink)}
+.page:first-of-type{border-top:0}
+.page b{display:block; font:700 11.5px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--rust)}
+.page span{font-size:15.5px; color:var(--ink-2)}
+.keys li{position:relative; padding:7px 0 7px 22px; border-top:1px dashed var(--rule); line-height:1.4}
+.keys li:first-child{border-top:0}
+.keys li::before{content:"❦"; position:absolute; left:0; top:6px; color:var(--olive); font-size:15px}
+
+/* Cards */
+.card{background:var(--card); border:1px solid var(--rule); border-radius:3px; box-shadow:var(--shadow); padding:16px 18px; position:relative; min-width:0}
+.card h3{font:400 20.5px/1.15 var(--caps); letter-spacing:.02em; margin:0 0 10px; color:var(--walnut); text-wrap:balance}
+.eyebrow{font:700 11.5px/1.2 var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--ink-2)}
+.muted{color:var(--ink-2)}
+.small{font-size:15px}
+.rule{height:1px; background:var(--rule); border:0; margin:12px 0}
+.ornament{display:flex; align-items:center; gap:10px; color:var(--ochre); font:400 14.5px var(--display)}
+.ornament::before,.ornament::after{content:""; flex:1; height:1px; background:currentColor; opacity:.5}
+
+.frame{border:1px solid var(--rule); padding:5px; background:var(--parchment-2)}
+.frame img{width:100%; object-fit:cover; filter:saturate(.92) sepia(.08)}
+.credit{font:italic 400 13px/1.3 var(--body); color:var(--ink-2); margin-top:6px}
+
+/* Willow band */
+.willow{height:34px; margin:-16px -18px 14px; background:url("morris-willow.jpg") center/220px repeat; border-bottom:1px solid var(--rule); filter:saturate(.9)}
+:root[data-theme="dark"] .willow{filter:saturate(.7) brightness(.55)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .willow{filter:saturate(.7) brightness(.55)} }
+
+/* Crest */
+.crest .day-big{font:400 60.5px/0.9 var(--display); color:var(--walnut); display:flex; align-items:baseline; gap:8px}
+.crest .day-big small{font:400 22.5px var(--display); color:var(--ink-2)}
+.crest .meta{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px}
+.pill{display:inline-flex; align-items:center; gap:6px; font:700 11.5px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; padding:6px 9px; border-radius:999px; border:1px solid var(--rule); background:var(--parchment-2); color:var(--ink-2)}
+.pill.olive{background:var(--good-soft); color:var(--moss); border-color:transparent}
+.pill.rust{background:var(--alert-soft); color:var(--alert); border-color:transparent}
+.pill.ochre{background:var(--warn-soft); color:var(--walnut); border-color:transparent}
+
+/* Ring */
+.ring-wrap{display:flex; align-items:center; gap:16px}
+.ring{width:118px; height:118px; flex:none}
+.ring .num{font:400 30.5px var(--display); fill:var(--ink)}
+.ring .lbl{font:700 9.5px var(--mono); letter-spacing:.12em; fill:var(--ink-2)}
+.bars{display:flex; flex-direction:column; gap:10px; flex:1; min-width:0}
+.bar-row .top{display:flex; justify-content:space-between; gap:8px; font-size:15.5px}
+.bar{height:7px; background:var(--parchment-2); border-radius:6px; overflow:hidden; margin-top:4px}
+.bar > i{display:block; height:100%; background:var(--olive); border-radius:6px}
+.bar.ochre > i{background:var(--ochre)} .bar.rust > i{background:var(--rust)}
+
+/* Streak + harvest grid */
+.streak-nums{display:flex; gap:18px; margin-bottom:12px}
+.streak-nums b{display:block; font:400 34.5px/1 var(--display); color:var(--walnut)}
+.grid-head,.harvest{display:grid; grid-template-columns:22px repeat(7, minmax(0,1fr)); gap:4px}
+.grid-head span{font:700 10px var(--mono); color:var(--ink-2); text-align:center; letter-spacing:.05em}
+.harvest .wk{font:700 10px/16px var(--mono); color:var(--ink-2)}
+.harvest.long{gap:3px 4px} .harvest.long .cell{aspect-ratio:auto; height:14px} .harvest.long .wk{line-height:14px; font-size:9.5px}
+.cell{aspect-ratio:1; max-width:100%; border-radius:3px; border:1px solid var(--rule); background:transparent; padding:0}
+.cell.done{background:var(--olive); border-color:var(--olive)}
+.cell.partial{background:var(--ochre); border-color:var(--ochre)}
+.cell.missed{background:var(--alert-soft); border-color:var(--rust)}
+.cell.today{box-shadow:0 0 0 2px var(--parchment), 0 0 0 3.5px var(--rust)}
+.cell.sel{outline:2px solid var(--walnut); outline-offset:1px}
+.cell.future{background:var(--parchment-2); border-color:transparent}
+.legend{display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; font-size:13.5px; color:var(--ink-2)}
+.legend i{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; border:1px solid var(--rule)}
+
+/* Quote */
+.quote blockquote{margin:12px 0 4px; font:italic 400 21.5px/1.3 var(--display); color:var(--ink); text-wrap:balance}
+.quote cite{font:700 11.5px var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--rust); font-style:normal}
+.quote .row{display:flex; justify-content:space-between; align-items:center; margin-top:10px}
+.linkish{background:none; border:0; padding:4px 0; color:var(--rust); font:600 15px var(--body); text-decoration:underline; text-underline-offset:3px}
+
+/* Phases */
+.phase{display:grid; grid-template-columns:1fr auto; gap:2px 10px; padding:7px 0; border-top:1px dashed var(--rule); font-size:15.5px}
+.phase:first-of-type{border-top:0}
+.phase .wks{font:700 11px var(--mono); color:var(--ink-2); letter-spacing:.06em}
+.phase .bar{grid-column:1 / -1; height:5px; margin-top:2px}
+.phase.now b{color:var(--rust)}
+
+/* Banner */
+.banner{position:relative; border:1px solid var(--rule); box-shadow:var(--shadow); overflow:hidden; border-radius:3px; min-height:178px; background:#2a1d12}
+.banner img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 58%; filter:sepia(.15) saturate(.95)}
+.banner::after{content:""; position:absolute; inset:0; background:linear-gradient(90deg, rgba(25,15,8,.88) 0%, rgba(25,15,8,.55) 48%, rgba(25,15,8,.05) 100%)}
+.banner .txt{position:relative; z-index:1; padding:22px 24px; color:#F3E7CF; max-width:560px}
+.banner h1{font:400 clamp(34.5px,4.2vw,50.5px)/0.98 var(--display); margin:6px 0 8px; letter-spacing:.005em; text-wrap:balance}
+.banner .eyebrow{color:#E2C48C}
+.banner p{margin:0; font:italic 400 17.5px/1.35 var(--body); color:#E9DCC1}
+.tools{position:absolute; top:10px; right:10px; z-index:2; display:flex; gap:6px}
+.tools button{background:rgba(243,231,207,.14); border:1px solid rgba(243,231,207,.35); color:#F3E7CF; font:700 11px var(--mono); letter-spacing:.08em; text-transform:uppercase; padding:6px 9px; border-radius:999px}
+
+/* Day navigation */
+.daynav{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.daynav .when{flex:1; min-width:200px; text-align:center}
+.daynav .when b{display:block; font:400 24.5px/1.1 var(--display); color:var(--walnut)}
+.daynav .when span{font:700 11.5px var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--ink-2)}
+.btn{border:1px solid var(--rule); background:var(--card); border-radius:999px; padding:8px 14px; font:600 15.5px var(--body); color:var(--ink); box-shadow:var(--shadow)}
+.btn:hover{border-color:var(--walnut)}
+.btn.primary{background:var(--walnut); color:var(--parchment); border-color:var(--walnut)}
+.btn[disabled]{opacity:.4; cursor:default}
+
+/* Today header */
+.today-head h2{font:400 clamp(28.5px,3vw,36.5px)/1.05 var(--display); margin:6px 0 4px; color:var(--ink); text-wrap:balance}
+.today-head .sub{color:var(--ink-2); font-style:italic}
+.dayprog{display:flex; align-items:center; gap:12px; margin-top:12px}
+.dayprog .bar{flex:1; margin:0}
+.ribbon{margin-top:12px; padding:10px 12px; border-left:4px solid var(--rust); background:var(--alert-soft); color:var(--ink); font-size:16px}
+
+/* Blocks */
+.block{display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 14px; padding:16px 18px}
+.block.is-done{background:linear-gradient(0deg, var(--good-soft), var(--good-soft)) padding-box; }
+.tick{appearance:none; -webkit-appearance:none; width:28px; height:28px; border:2px solid var(--walnut); border-radius:4px; margin:2px 0 0; display:grid; place-items:center; background:var(--card); cursor:pointer; flex:none}
+.tick::after{content:""; width:12px; height:7px; border-left:3px solid var(--parchment); border-bottom:3px solid var(--parchment); transform:rotate(-45deg) translate(1px,-2px); opacity:0}
+.tick:checked{background:var(--olive); border-color:var(--olive)}
+.tick:checked::after{opacity:1}
+.tick.sm{width:22px; height:22px; border-width:1.5px}
+.tick.sm::after{width:9px; height:5px; border-width:0 0 2.5px 2.5px}
+.block .head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap}
+.block .head label{font:400 22.5px/1.15 var(--caps); color:var(--walnut); cursor:pointer}
+.block .mins{font:700 11.5px var(--mono); letter-spacing:.1em; color:var(--ink-2); text-transform:uppercase}
+.block .body{grid-column:2; min-width:0}
+.block p{margin:6px 0 0}
+.doneline{margin-top:10px; font-size:16px; padding:8px 10px; border:1px dashed var(--rule); background:var(--parchment)}
+.doneline b{font:700 11px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--olive); margin-right:6px}
+.refs{font:400 14px var(--mono); color:var(--ink-2); margin-top:8px; overflow-wrap:anywhere}
+
+/* Drill */
+.drill{margin-top:10px; display:flex; flex-direction:column; gap:8px}
+.q{border:1px solid var(--rule); background:var(--parchment); padding:10px 12px; border-radius:3px}
+.q .qtop{display:flex; gap:8px; justify-content:space-between; align-items:flex-start}
+.q .qtext{font-size:17px; line-height:1.35}
+.q .tag{font:700 10.5px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink-2); white-space:nowrap}
+.q .ans{margin-top:8px; padding:8px 10px; background:var(--card); border-left:3px solid var(--olive); font-size:16px}
+.q .qrow{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-top:8px}
+.seg{display:inline-flex; border:1px solid var(--rule); border-radius:999px; overflow:hidden; background:var(--card)}
+.seg button{border:0; background:transparent; padding:5px 10px; font:700 12.5px var(--mono); color:var(--ink-2); border-left:1px solid var(--rule); min-width:34px}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--walnut); color:var(--parchment)}
+.q.rated{border-color:var(--olive)}
+
+/* Steppers */
+.steppers{display:flex; flex-wrap:wrap; gap:10px; margin-top:12px}
+.stepper{display:flex; align-items:center; gap:8px; border:1px solid var(--rule); border-radius:999px; padding:4px 6px 4px 12px; background:var(--parchment)}
+.stepper span{font-size:15.5px}
+.stepper button{width:28px; height:28px; border-radius:50%; border:1px solid var(--rule); background:var(--card); font:700 16.5px/1 var(--mono); padding:0}
+.stepper b{font:400 20.5px var(--display); min-width:22px; text-align:center}
+.stepper em{font:700 11px var(--mono); color:var(--ink-2); font-style:normal}
+
+/* Checklists */
+.check{display:flex; gap:10px; align-items:flex-start; padding:7px 0; border-top:1px dashed var(--rule)}
+.check:first-of-type{border-top:0}
+.check label{cursor:pointer; flex:1}
+.check.on label{color:var(--ink-2); text-decoration:line-through; text-decoration-color:var(--olive)}
+
+/* Check-in */
+.energy{display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 12px}
+.energy button{border:1px solid var(--rule); background:var(--parchment); border-radius:3px; padding:6px 10px; font:600 15px var(--body); color:var(--ink)}
+.energy button[aria-pressed="true"]{background:var(--olive); color:var(--parchment); border-color:var(--olive)}
+textarea{width:100%; min-height:70px; resize:vertical; border:1px solid var(--rule); background:var(--parchment); border-radius:3px; padding:10px 12px; font-size:16.5px; line-height:1.4}
+
+/* Hiccups */
+.flag{display:grid; grid-template-columns:4px minmax(0,1fr); gap:0 12px; padding:10px 0; border-top:1px dashed var(--rule)}
+.flag:first-of-type{border-top:0; padding-top:2px}
+.flag .stripe{border-radius:2px; background:var(--ochre)}
+.flag.alert .stripe{background:var(--alert)} .flag.info .stripe{background:var(--olive)}
+.flag b{display:block; font-weight:600; font-size:16.5px; line-height:1.25}
+.flag .d{font-size:15px; color:var(--ink-2); margin-top:2px}
+.sev{font:700 10.5px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--ochre)}
+.flag.alert .sev{color:var(--alert)} .flag.info .sev{color:var(--olive)}
+.clear{display:flex; gap:12px; align-items:center; padding:6px 0}
+.clear svg{flex:none}
+
+/* Funnel */
+.frow{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; align-items:center; padding:7px 0; border-top:1px dashed var(--rule)}
+.frow:first-of-type{border-top:0}
+.frow .nm{font-size:16px}
+.frow .nm em{display:block; font:700 11px var(--mono); font-style:normal; color:var(--ink-2); letter-spacing:.04em}
+.mini{display:flex; align-items:center; gap:6px}
+.mini button{width:26px; height:26px; border-radius:50%; border:1px solid var(--rule); background:var(--parchment); font:700 15.5px/1 var(--mono); padding:0}
+.mini b{font:400 22.5px var(--display); min-width:26px; text-align:center}
+
+/* Topics */
+.topic{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:1px 8px; padding:3px 0; font-size:15px; line-height:1.3}
+.topic .bar{grid-column:1 / -1; margin-top:1px; height:5px}
+.topic span:last-of-type{font:700 11.5px var(--mono); color:var(--ink-2)}
+
+/* Backup */
+.backup textarea{min-height:64px; font:400 12.5px/1.35 var(--mono)}
+.backup .row{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px}
+.confirm{margin-top:10px; padding:10px; border:1px solid var(--rust); background:var(--alert-soft); font-size:15.5px}
+.note{font-size:14.5px; color:var(--ink-2); margin-top:8px}
+.saved{display:flex; align-items:center; gap:8px; font:700 11px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--olive)}
+.saved.bad{color:var(--alert)}
+.saved i{width:7px; height:7px; border-radius:50%; background:currentColor}
+
+/* Book map: every chapter, its sections and the days they were studied */
+.bookmap{max-width:1480px; margin:22px auto 0}
+.bookmap[hidden]{display:none}
+.bm-head{display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; border-bottom:1px solid var(--rule); padding-bottom:10px; margin-bottom:12px}
+.bm-head h3{margin:0 0 4px; font-size:24.5px}
+.bm-legend{display:flex; gap:12px; flex-wrap:wrap; font:700 11px var(--mono); letter-spacing:.06em; color:var(--ink-2); text-transform:uppercase}
+.bm-grid{display:grid; grid-template-columns:minmax(260px,330px) minmax(0,1fr); gap:22px; align-items:start}
+.bm-toc{display:flex; flex-direction:column; border-right:1px dashed var(--rule); padding-right:16px}
+.bm-toc button{display:grid; grid-template-columns:62px minmax(0,1fr) auto; gap:0 8px; align-items:center; text-align:left; background:none; border:0; border-radius:3px; padding:4px 6px; color:var(--ink); font-size:15px; line-height:1.2}
+.bm-toc button:hover{background:var(--parchment-2)}
+.bm-toc button[aria-current="true"]{background:var(--parchment-2); box-shadow:inset 3px 0 0 var(--olive)}
+.bm-toc .lb{font:700 11px var(--mono); letter-spacing:.06em; color:var(--rust); text-transform:uppercase}
+.bm-toc .tt{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.bm-toc .ct{font:700 11px var(--mono); color:var(--ink-2)}
+.bm-toc .bar{grid-column:2 / -1; height:3px; margin-top:3px}
+.bm-toc .now .lb::after{content:" ●"; color:var(--olive)}
+.bm-detail h4{font:400 26.5px/1.15 var(--caps); color:var(--walnut); margin:0}
+.bm-detail .sub{font:700 11.5px var(--mono); letter-spacing:.08em; color:var(--ink-2); text-transform:uppercase; margin:4px 0 10px}
+.bm-row{display:grid; grid-template-columns:20px 74px minmax(0,1fr) auto; gap:0 10px; align-items:baseline; padding:5px 0; border-top:1px dashed var(--rule); font-size:16px; line-height:1.3}
+.bm-row:first-of-type{border-top:0}
+.bm-row .st{font:700 14px var(--mono); text-align:center}
+.bm-row .id{font:700 12.5px var(--mono); color:var(--rust); white-space:nowrap}
+.bm-row .nm small{display:block; font-size:13.5px; color:var(--ink-2); margin-top:1px}
+.bm-row .dy{display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end}
+.bm-row .dy button{background:none; border:1px solid var(--rule); border-radius:999px; padding:1px 8px; font:700 11px var(--mono); color:var(--ink-2); white-space:nowrap}
+.bm-row .dy button:hover{border-color:var(--rust); color:var(--rust)}
+.bm-row .dy em{font:italic 13.5px var(--body); color:var(--ink-2)}
+.bm-row.done .st{color:var(--olive)} .bm-row.done .nm{color:var(--ink-2)}
+.bm-row.today .st{color:var(--rust)} .bm-row.today{background:linear-gradient(90deg, var(--warn-soft), transparent 70%)}
+.bm-row.missed .st{color:var(--alert)} .bm-row.future .st, .bm-row.none .st{color:var(--ink-2)}
+.bm-row.none .nm{color:var(--ink-2); font-style:italic}
+.bm-recall{margin-top:14px; padding:12px 14px; border:1px dashed var(--rule); background:var(--parchment)}
+.bm-recall .top{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:baseline}
+.bm-recall b.big{font:400 24.5px var(--display)}
+.bm-recall .bar{margin:6px 0 4px; height:5px}
+.bm-recall ol{margin:6px 0 0; padding-left:20px; font-size:15px} .bm-recall li{margin:3px 0}
+.bm-recall li span{font:700 11px var(--mono); color:var(--rust); margin-right:6px}
+html.stack1 .bm-grid{grid-template-columns:minmax(0,1fr)} html.stack1 .bm-toc{border-right:0; padding-right:0; border-bottom:1px dashed var(--rule); padding-bottom:10px}
+/* Today's book trace inside a block */
+.trace{margin:8px 0 2px; padding:8px 12px; border-left:3px solid var(--olive); background:var(--parchment)}
+.trace + .trace{margin-top:6px}
+.trace .tr-ch{font:700 11.5px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink-2)}
+.trace .tr-ch b{color:var(--rust); margin-right:6px}
+.trace ul{list-style:none; margin:4px 0 0; padding:0}
+.trace li{display:grid; grid-template-columns:62px minmax(0,1fr); gap:8px; padding:2px 0; font-size:16.5px; line-height:1.3}
+.trace li span{font:700 12.5px/1.6 var(--mono); color:var(--rust)}
+footer.credits{max-width:1480px; margin:22px auto 0; font:italic 13.5px/1.4 var(--body); color:var(--ink-2); text-align:center}
+html.stack1 .banner .txt{padding-top:50px} html.stack1 .banner h1{font-size:36.5px}
+@media (prefers-reduced-motion: no-preference){ .bar > i{transition:width .5s ease} .tick{transition:background .15s} }
+</style>
+</head>
+<body>
+<div class="app" id="app" data-mode="full">
+  <aside class="rail left" id="left"></aside>
+  <main class="center" id="center"></main>
+  <aside class="rail right" id="right"></aside>
+</div>
+<section class="bookmap" id="bookmap" aria-label="Book map"></section>
+<footer class="credits" id="credits">Art: Rembrandt, <i>The Night Watch</i>, 1642 (Rijksmuseum) · Abraham Mignon, <i>Still Life with Flowers and a Watch</i> (Rijksmuseum) · Frederic Edwin Church, <i>The Parthenon</i>, 1871 (The Met) · William Morris, <i>Willow</i> pattern · Vincent van Gogh, <i>Oleanders</i>, 1888 (The Met) · Pieter Claesz, <i>Vanitas Still Life with the Spinario</i>, 1628 (Rijksmuseum) · Hendrick Avercamp, <i>Winter Landscape with Ice Skaters</i>, c. 1608 (Rijksmuseum) · Johannes Vermeer, <i>The Milkmaid</i>, c. 1660 (Rijksmuseum) · Paul Cézanne, <i>Still Life with Apples and a Pot of Primroses</i>, c. 1890 (The Met) · Joseph H. Hidley, <i>Poestenkill, New York</i> (The Met) · Pieter Saenredam, <i>Interior of the St Odulphuskerk in Assendelft</i>, 1649 (Rijksmuseum). Public-domain works.</footer>
+<script src="data.js"></script>
+<script>
+(function(){
+"use strict";
+var D = window.O90_DATA;
+if(!D){ document.getElementById("center").innerHTML = '<div class="card"><h3>Data file missing</h3><p>Upload <b>data.js</b> next to index.html.</p></div>'; return; }
+
+/* ---------- dates ---------- */
+function pad(n){return (n<10?"0":"")+n}
+function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function parse(s){var p=s.split("-").map(Number); return new Date(p[0],p[1]-1,p[2])}
+var START = parse(D.start), N = D.days.length, WEEKS = D.weeks || Math.ceil(N/7);
+var BOOK = {}; (D.book||[]).forEach(function(b){ BOOK[b.ch]=b; b.idx={}; b.rows.forEach(function(r){ b.idx[r[0]]=r; }); });
+var APPS_PLAN = D.days.reduce(function(a,d){return a+(d.appsTarget||0)},0);
+var CP_ONSITE = Object.keys(D.checkpoints).map(Number).sort(function(a,b){return a-b})[3] || N;
+var TODAY = (function(){ var m=/[?&]today=(\d{4}-\d{2}-\d{2})/.exec(location.search); return m?m[1]:ymd(new Date()); })();
+function idxOf(s){return Math.round((parse(s)-START)/864e5)}
+var todayIdx = idxOf(TODAY);                 // may be <0 (before start) or >=N (after end)
+var todayClamp = Math.max(0, Math.min(N-1, todayIdx));
+var MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var LONGM=["January","February","March","April","May","June","July","August","September","October","November","December"];
+var WDL={Mon:"Monday",Tue:"Tuesday",Wed:"Wednesday",Thu:"Thursday",Fri:"Friday",Sat:"Saturday",Sun:"Sunday"};
+function nice(s){var d=parse(s); return d.getDate()+" "+MONTHS[d.getMonth()]}
+function longDate(day){var d=parse(day.date); return WDL[day.wd]+", "+d.getDate()+" "+LONGM[d.getMonth()]}
+function addDays(s,n){var d=parse(s); d.setDate(d.getDate()+n); return ymd(d)}
+
+/* ---------- plan structure ---------- */
+function blocksFor(day){
+  if(day.wd==="Sat") return [
+    {k:"recall",name:"Recall",mins:"20 min",text:"Five questions from your drill deck, out loud. Reveal the answer only after you've said yours, then rate yourself."},
+    {k:"build",name:"Build",mins:"100 min",text:day.deep.replace(/^Build · 100m:\s*/,""),done:day.done,refs:day.refs,book:day.book}];
+  if(day.wd==="Sun") return [
+    {k:"mock",name:/^Retro/.test(day.deep)?"Retrospective":"Mock interview",mins:"60 min",text:day.deep.replace(/^(Mock|Retro) · 60m:\s*/,""),done:day.done,book:day.book},
+    {k:"post",name:"LinkedIn post",mins:"30 min",text:"Draft and publish one post. Appendix G of the book has a 90-day calendar of prompts. Plain voice, relative numbers only."},
+    {k:"review",name:"Weekly review",mins:"30 min",text:"Read the Field Report on the right, then: did this week's rows get done? Which topic is weakest? Which funnel stage leaks? Write next week's three priorities in the check-in note."}];
+  return [
+    {k:"recall",name:"Recall",mins:"20 min",text:"Five questions from your drill deck, out loud. Reveal the answer only after you've said yours, then rate yourself."},
+    {k:"deep",name:/^Skim/.test(day.deep)?"Deep work · skim":"Deep work",mins:"70 min",text:day.deep,done:day.done,refs:day.refs,book:day.book},
+    {k:"hunt",name:"Job hunt",mins:"30 min",text:day.hunt,hunt:true}];
+}
+function primaryKey(day){return day.wd==="Sat"?"build":day.wd==="Sun"?"mock":"deep"}
+
+var ITEMS=[];
+D.days.forEach(function(day){ blocksFor(day).forEach(function(b){ ITEMS.push({key:"d"+day.n+":"+b.k, date:day.date, week:day.week, kind:"block"}); }); });
+Object.keys(D.outputs).forEach(function(w){ var sun=D.days[w*7-1].date; D.outputs[w].forEach(function(t,i){ ITEMS.push({key:"w"+w+":o"+i, date:sun, week:+w, kind:"output"}); }); });
+Object.keys(D.checkpoints).forEach(function(dn){ var day=D.days[dn-1]; D.checkpoints[dn].forEach(function(t,i){ ITEMS.push({key:"cp"+dn+":"+i, date:day.date, week:day.week, kind:"cp"}); }); });
+
+var PHASES=[], seen={};
+D.days.forEach(function(d){ if(!seen[d.phase]){ seen[d.phase]={name:d.phase, from:d.week, to:d.week, startIdx:d.n-1, endIdx:d.n-1}; PHASES.push(seen[d.phase]); } var p=seen[d.phase]; p.to=d.week; p.endIdx=d.n-1; });
+
+var QUOTES=[
+  ["Festina lente: make haste slowly.","Augustus"],
+  ["The journey of a thousand miles begins with one step.","Laozi"],
+  ["Fall seven times, stand up eight.","Japanese proverb"],
+  ["Little by little, one travels far.","Spanish proverb"],
+  ["The best way out is always through.","Robert Frost"],
+  ["A ship in harbor is safe, but that is not what ships are built for.","John A. Shedd"],
+  ["Plans are worthless, but planning is everything.","Dwight D. Eisenhower"],
+  ["The perfect is the enemy of the good.","Voltaire"],
+  ["Fortune favours the bold.","Terence"],
+  ["Genius is one per cent inspiration, ninety-nine per cent perspiration.","Thomas Edison"],
+  ["You miss 100% of the shots you don't take.","Wayne Gretzky"],
+  ["Hard work beats talent when talent doesn't work hard.","Tim Notke"],
+  ["Drop by drop is the water pot filled.","The Dhammapada"],
+  ["Slow and steady wins the race.","Aesop"],
+  ["Courage is grace under pressure.","Ernest Hemingway"],
+  ["Say it out loud. Interviews are spoken.","Field note"],
+  ["Small ticks, every day. The offer is the sum.","Field note"],
+  ["Ship the milestone, not the perfect version.","Field note"],
+  ["A referral opens the door an application only knocks on.","Field note"],
+  ["Rest is part of the plan, not a break from it.","Field note"],
+  ["The palest ink is better than the best memory.","Chinese proverb"],
+  ["Well begun is half done.","Aristotle"],
+  ["Knowledge is power.","Francis Bacon"],
+  ["Energy and persistence conquer all things.","Benjamin Franklin"],
+  ["Rome wasn't built in a day.","Proverb"],
+  ["Write it down tonight; say it cold tomorrow.","Field note"],
+  ["Today's notes are tomorrow's interview answers.","Field note"]
+];
+
+/* ---------- state (this browser) ---------- */
+var KEY="offer90.v1", storageOK=true, lastSaved=null;
+function blank(){return {v:1, ticks:{}, log:{}, funnel:{screens:0,technical:0,onsite:0,offers:0}, drill:{}, picks:{}}}
+function load(){
+  try{ var raw=localStorage.getItem(KEY); if(!raw) return blank(); var s=JSON.parse(raw); return normalise(s); }
+  catch(e){ storageOK=false; return blank(); }
+}
+function normalise(s){
+  var b=blank(); if(!s||typeof s!=="object") return b;
+  ["ticks","log","drill","picks"].forEach(function(k){ if(s[k]&&typeof s[k]==="object") b[k]=s[k]; });
+  if(s.funnel&&typeof s.funnel==="object") ["screens","technical","onsite","offers"].forEach(function(k){ b.funnel[k]=Math.max(0, +s.funnel[k]||0); });
+  return b;
+}
+var S=load();
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); storageOK=true; lastSaved=new Date(); }
+  catch(e){ storageOK=false; }
+}
+window.addEventListener("storage", function(e){
+  if(e.key===KEY){ S=load(); render(); }
+  else if(e.key==="offer90.nav" && e.newValue){        /* a day clicked in the #left/#right embed opens it in #today */
+    try{ var nv=JSON.parse(e.newValue); if(nv.i>=0 && nv.i<N && nv.i!==sel){ sel=nv.i; bmCh=null; render(); } }catch(x){}
+  }
+  else if(e.key==="offer90.theme"){ theme=e.newValue||"auto"; applyTheme(theme); render(); }
+});
+
+var THEMEKEY="offer90.theme";
+function applyTheme(t){ if(t==="light"||t==="dark") document.documentElement.setAttribute("data-theme",t); else document.documentElement.removeAttribute("data-theme"); }
+var theme=(function(){try{return localStorage.getItem(THEMEKEY)||"auto"}catch(e){return "auto"}})(); applyTheme(theme);
+
+/* ---------- derived numbers ---------- */
+function ticked(k){return !!S.ticks[k]}
+function dayBlocks(day){return blocksFor(day).map(function(b){return "d"+day.n+":"+b.k})}
+function dayStatus(i){
+  var day=D.days[i], keys=dayBlocks(day), n=keys.filter(ticked).length;
+  if(i>todayIdx) return n===keys.length?"done":n>0?"partial":"future";
+  if(n===keys.length) return "done";
+  if(n>0) return "partial";
+  return i===todayIdx?"open":"missed";
+}
+function stats(){
+  var total=ITEMS.length, done=0, due=0, dueDone=0, overdue=[];
+  var curWeek = D.days[todayClamp].week, wkTot=0, wkDone=0;
+  ITEMS.forEach(function(it){
+    var t=ticked(it.key); if(t) done++;
+    if(idxOf(it.date) < todayIdx){ due++; if(t) dueDone++; else overdue.push(it); }
+    if(it.week===curWeek){ wkTot++; if(t) wkDone++; }
+  });
+  // streak: days whose main block is ticked
+  function kept(i){ var d=D.days[i]; return ticked("d"+d.n+":"+primaryKey(d)); }
+  var cur=0, best=0, run=0, last=Math.min(N-1, todayIdx);
+  for(var i=0;i<=last;i++){ if(kept(i)){run++; best=Math.max(best,run)} else run=0; }
+  if(last>=0){ var j=last; if(!kept(j)) j--; while(j>=0 && kept(j)){cur++; j--;} }
+  var missedRun=0; for(var k=Math.min(N-1,todayIdx-1); k>=0; k--){ if(dayStatus(k)==="missed") missedRun++; else break; }
+  var missedTotal=0; for(var m=0;m<Math.min(N,todayIdx);m++){ if(dayStatus(m)==="missed") missedTotal++; }
+  // funnel
+  var apps=0, msgs=0, appsDue=0, msgsDue=0;
+  Object.keys(S.log).forEach(function(d){ apps+= +S.log[d].apps||0; msgs+= +S.log[d].msgs||0; });
+  D.days.forEach(function(d,i){ if(i<todayIdx){ appsDue+=d.appsTarget; msgsDue+=d.msgsTarget; } });
+  return {total:total, done:done, pct:total?done/total:0, due:due, dueDone:dueDone, pace:due?dueDone/due:null, overdue:overdue,
+          wkTot:wkTot, wkDone:wkDone, wkPct:wkTot?wkDone/wkTot:0, streak:cur, best:best, missedRun:missedRun, missedTotal:missedTotal,
+          apps:apps, msgs:msgs, appsDue:appsDue, msgsDue:msgsDue, curWeek:curWeek};
+}
+function topicStats(){
+  var curWeek=D.days[todayClamp].week, map={};
+  D.drill.forEach(function(q){
+    if(q.unlock>curWeek && todayIdx>=0) return;
+    if(todayIdx<0 && q.unlock>1) return;
+    var t=map[q.topic]||(map[q.topic]={topic:q.topic, n:0, rated:0, sum:0, last:null, unlock:q.unlock});
+    t.n++; t.unlock=Math.min(t.unlock,q.unlock);
+    var r=S.drill[q.id]; if(r&&r.c){ t.rated++; t.sum+=r.c; if(!t.last||r.t>t.last) t.last=r.t; }
+  });
+  return Object.keys(map).map(function(k){var t=map[k]; t.avg=t.rated?t.sum/t.rated:null; return t;}).sort(function(a,b){return a.unlock-b.unlock||a.topic.localeCompare(b.topic)});
+}
+
+/* ---------- drill picks (spaced repetition) ---------- */
+var INTERVAL={1:1,2:2,3:4,4:8,5:16};
+function picksFor(day){
+  var di=day.n-1;
+  if(S.picks[day.date]) return S.picks[day.date];
+  if(di>todayIdx) return null;
+  var pool=D.drill.filter(function(q){return q.unlock<=day.week});
+  var takenToday={}; Object.keys(S.picks).forEach(function(d){ if(d!==day.date && d>=addDays(day.date,-1) && d<=day.date) (S.picks[d]||[]).forEach(function(id){takenToday[id]=1}); });
+  function dueKey(q){ var r=S.drill[q.id]; if(!r||!r.c) return -1e9+(q.pri==="P1"?0:1); return idxOf(r.t)+INTERVAL[r.c]+(q.pri==="P1"?0:0.5); }
+  pool.sort(function(a,b){ var x=(takenToday[a.id]?1e6:0)+dueKey(a), y=(takenToday[b.id]?1e6:0)+dueKey(b); return x-y || (a.id<b.id?-1:1); });
+  var ids=pool.slice(0,5).map(function(q){return q.id});
+  S.picks[day.date]=ids; save();
+  return ids;
+}
+var QBYID={}; D.drill.forEach(function(q){QBYID[q.id]=q});
+
+/* ---------- view state ---------- */
+var sel = todayClamp, revealed={}, quoteShift=0, backupMsg="", confirmRestore=null;
+/* The view comes from ?view=part2 (survives Notion embeds) or, as a fallback, from #part2 */
+function mode(){
+  var q=/[?&]view=([a-z0-9]+)/i.exec(location.search), h=(q?q[1]:(location.hash||"").replace("#","")).toLowerCase();
+  return /^(left|right|today|part[1-6])$/.test(h)?h:"full";
+}
+function part(){ var m=/^part([1-6])$/.exec(mode()); return m?+m[1]:0; }   /* #part1..#part3: full 3-column layout, split into rows for Notion */
+function broadcastSel(){ try{ localStorage.setItem("offer90.nav", JSON.stringify({i:sel, t:Date.now()})); }catch(x){} }
+/* Which row each card belongs to (see SETUP.md):
+   left   1: date, progress        2: streak & harvest           3: quote, the road
+   centre 1: banner → first block  2: other blocks + outputs      3: checkpoints, check-in
+   right  1: field report          2: funnel, topic strength      3: quote, backup, vase */
+function applyPart(p){
+  function show(kids, partOf){ for(var i=0,n=0;i<kids.length;i++){ var k=kids[i], dp=k.getAttribute("data-p"); k.style.display = ((dp? +dp : partOf(k,n++))===p) ? "" : "none"; } }
+  show(document.getElementById("left").children,  function(k,i){ return k.classList.contains("np")?5 : i<2?1 : i<3?2 : 3; });
+  show(document.getElementById("right").children, function(k,i){ return k.classList.contains("np")?5 : i<1?1 : i<2?2 : 3; });
+  var cen=document.getElementById("center"), kids=cen.children, firstBlock=-1;
+  for(var j=0;j<kids.length;j++){ if(kids[j].classList.contains("block")){ firstBlock=j; break; } }
+  show(kids, function(k,i){ if(k.classList.contains("np")) return 5; if(i<=firstBlock) return 1; if(k.classList.contains("block")||k.classList.contains("outputs")) return 2; return 3; });
+  if(p===2||p===3){ var day=D.days[sel];
+    cen.insertAdjacentHTML("afterbegin", '<div class="cont"><span class="eyebrow">Day '+day.n+' · '+esc(longDate(day))+' · continued</span></div>'); }
+}
+
+
+/* ---------- key ideas: bold lines from the current chapter's own "Mental models" section ---------- */
+function keyChapter(day){
+  if(day.ch && D.keys[day.ch]) return day.ch;
+  for(var i=day.n-1;i>=0;i--){ var d=D.days[i]; if(d.week!==day.week) break; if(d.ch && D.keys[d.ch]) return d.ch; }
+  for(var j=day.n-1;j<N;j++){ var e=D.days[j]; if(e.week!==day.week) break; if(e.ch && D.keys[e.ch]) return e.ch; }
+  return null;
+}
+function keyIdeasCard(day){
+  var c=keyChapter(day), k=c&&D.keys[c]; if(!k) return "";
+  var b=BOOK[c];
+  return '<section class="card keys"><h3>Key ideas · '+esc(b?b.label:"")+'</h3><div class="eyebrow">'+esc(b?b.title:"")+' · from '+esc(k.from)+'</div><ul>'+
+    k.items.map(function(t){return '<li>'+esc(t)+'</li>'}).join("")+'</ul><p class="note">Say these out loud until they come without notes. Every topic you study is listed under its chapter in the Book map.</p></section>';
+}
+
+/* ---------- book trace + book map ---------- */
+function rowLabel(id){ return /^3\.\d+$/.test(id) ? "§"+id : id; }
+function traceHTML(book){
+  if(!book || !book.length) return "";
+  var h="", cur=null;
+  book.forEach(function(p){
+    var b=BOOK[p[0]]; if(!b) return;
+    if(cur!==p[0]){ if(cur!==null) h+='</ul></div>'; cur=p[0]; h+='<div class="trace"><div class="tr-ch"><b>'+esc(b.label)+'</b>'+esc(b.title)+'</div><ul>'; }
+    var r=b.idx[p[1]]; h+='<li><span>'+esc(rowLabel(p[1]))+'</span>'+esc(r?r[1]:p[1])+'</li>';
+  });
+  return h+(cur!==null?'</ul></div>':'');
+}
+var bmCh=null;
+function dayChapter(day){
+  if(day.ch && BOOK[day.ch]) return day.ch;
+  if(day.book && day.book.length && BOOK[day.book[0][0]]) return day.book[0][0];
+  for(var i=day.n-2;i>=0;i--){ var d=D.days[i]; if(d.ch && BOOK[d.ch]) return d.ch; }
+  return D.book[0].ch;
+}
+function rowState(r){
+  var ds=r[2]; if(!ds.length) return "none";
+  if(ds.some(function(n){ var d=D.days[n-1]; return ticked("d"+n+":"+primaryKey(d)); })) return "done";
+  if(ds.indexOf(todayIdx+1)>=0) return "today";
+  if(ds.every(function(n){return n-1<todayIdx})) return "missed";
+  return "future";
+}
+var ST_GLYPH={done:"✓", today:"●", missed:"!", future:"○", none:"–"};
+function chRecall(c){
+  var qs=D.drill.filter(function(q){return q.ch===c}), rated=qs.filter(function(q){var r=S.drill[q.id]; return r && r.c;});
+  var sum=rated.reduce(function(a,q){return a+S.drill[q.id].c},0);
+  var weak=rated.slice().sort(function(a,b){return S.drill[a.id].c-S.drill[b.id].c || (S.drill[a.id].t<S.drill[b.id].t?-1:1)}).filter(function(q){return S.drill[q.id].c<=3}).slice(0,3);
+  return {n:qs.length, rated:rated.length, avg:rated.length?sum/rated.length:null, weak:weak};
+}
+function dayChip(n){ var d=D.days[n-1]; return '<button data-act="goto" data-i="'+(n-1)+'" title="Open Day '+n+'">Day '+n+' · '+esc(d.wd+" "+nice(d.date))+'</button>'; }
+function renderBookMap(){
+  var cur=bmCh && BOOK[bmCh] ? bmCh : dayChapter(D.days[sel]), todayCh=todayIdx>=0&&todayIdx<N ? dayChapter(D.days[todayIdx]) : null;
+  var toc="";
+  D.book.forEach(function(b){
+    var sched=b.rows.filter(function(r){return r[2].length}), dn=sched.filter(function(r){return rowState(r)==="done"}).length, rc=chRecall(b.ch);
+    toc+='<button data-act="bmch" data-c="'+esc(b.ch)+'" aria-current="'+(b.ch===cur)+'"'+(b.ch===todayCh?' class="now"':'')+'><span class="lb">'+esc(b.label.replace("Appendix","App."))+'</span><span class="tt">'+esc(b.title)+'</span>'+
+      '<span class="ct tnum">'+dn+'/'+sched.length+(rc.avg!==null?' · '+rc.avg.toFixed(1)+'★':'')+'</span>'+bar(sched.length?dn/sched.length:0)+'</button>';
+  });
+  var b=BOOK[cur], rows="", groupRows=[];
+  /* consecutive problems / questions studied on the same day collapse into one line */
+  b.rows.forEach(function(r){
+    var last=groupRows[groupRows.length-1], kind=/^(P\d|Q\d)/.test(r[0]);
+    if(kind && last && last.kind && last.days===r[2].join(",") && last.items[0][0][0]===r[0][0]) last.items.push(r);
+    else groupRows.push({kind:kind, days:r[2].join(","), items:[r]});
+  });
+  groupRows.forEach(function(g){
+    var r0=g.items[0], st=rowState(r0), id=g.items.length>1 ? r0[0]+"–"+g.items[g.items.length-1][0] : rowLabel(r0[0]);
+    var nm = g.items.length>1 ? esc(g.items.length+(r0[0][0]==="P"?" problems":" questions"))+'<small>'+g.items.map(function(r){return esc(r[0]+" "+r[1])}).join(" · ")+'</small>' : esc(r0[1]);
+    rows+='<div class="bm-row '+st+'"><span class="st" aria-label="'+st+'">'+ST_GLYPH[st]+'</span><span class="id">'+esc(id)+'</span><span class="nm">'+nm+'</span><span class="dy">'+
+      (r0[2].length ? r0[2].map(dayChip).join("") : '<em>not in the plan</em>')+'</span></div>';
+  });
+  var rc=chRecall(cur), rec;
+  if(!rc.n) rec='<div class="bm-recall"><span class="eyebrow">Recall score</span><div class="small muted">This chapter has no questions in your recall deck.</div></div>';
+  else rec='<div class="bm-recall"><div class="top"><span class="eyebrow">Recall score · '+esc(b.label)+' questions</span><span class="small muted tnum">'+rc.rated+' of '+rc.n+' rated</span></div>'+
+    '<b class="big tnum">'+(rc.avg===null?"not rated yet":rc.avg.toFixed(1)+" / 5")+'</b>'+bar(rc.avg===null?0:rc.avg/5, rc.avg!==null&&rc.avg<3?"rust":rc.avg!==null&&rc.avg<4?"ochre":"")+
+    (rc.weak.length?'<div class="eyebrow" style="margin-top:6px">Weakest</div><ol>'+rc.weak.map(function(q){return '<li><span>'+esc(q.id)+' · '+S.drill[q.id].c+'/5</span>'+esc(q.q)+'</li>'}).join("")+'</ol>':
+      (rc.rated?'<div class="small muted">Nothing below 4 out of 5. Well kept.</div>':'<div class="small muted">Ratings appear here as these questions come up in your daily recall.</div>'))+'</div>';
+  return '<section class="card bm"><div class="bm-head"><div><h3>Book map</h3><div class="eyebrow">The 10x Fintech Playbook · every topic by chapter and section, with the day you study it</div></div>'+
+    '<div class="bm-legend"><span>✓ done</span><span>● today</span><span>○ planned</span><span>! missed</span></div></div>'+
+    '<div class="bm-grid"><nav class="bm-toc" aria-label="Chapters">'+toc+'</nav><div class="bm-detail"><h4>'+esc(b.label)+' — '+esc(b.title)+'</h4>'+
+    '<div class="sub">'+b.rows.filter(function(r){return r[2].length}).length+' topics in the plan · click a day to open it</div>'+rows+rec+'</div></div></section>';
+}
+
+/* ---------- helpers ---------- */
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function pct(x){return Math.round(x*100)}
+function bar(p,cls){p=Math.max(0,Math.min(1,p||0)); return '<div class="bar '+(cls||"")+'"><i style="width:'+(p*100).toFixed(1)+'%"></i></div>'}
+var LEAF='<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M6 28C6 14 16 6 29 5c0 14-8 23-21 23z" fill="var(--olive)"/><path d="M8 26C14 19 19 14 26 9" stroke="var(--card)" stroke-width="1.6" fill="none"/></svg>';
+
+function ring(p){
+  var r=48, c=2*Math.PI*r, off=c*(1-Math.max(0,Math.min(1,p)));
+  return '<svg class="ring" viewBox="0 0 118 118" role="img" aria-label="Overall progress '+pct(p)+' per cent">'+
+    '<circle cx="59" cy="59" r="'+r+'" fill="none" stroke="var(--parchment-2)" stroke-width="10"/>'+
+    '<circle cx="59" cy="59" r="'+r+'" fill="none" stroke="var(--olive)" stroke-width="10" stroke-linecap="round" stroke-dasharray="'+c.toFixed(2)+'" stroke-dashoffset="'+off.toFixed(2)+'" transform="rotate(-90 59 59)"/>'+
+    '<circle cx="59" cy="59" r="36" fill="none" stroke="var(--rule)" stroke-width="1" stroke-dasharray="2 3"/>'+
+    '<text class="num" x="59" y="64" text-anchor="middle">'+pct(p)+'%</text><text class="lbl" x="59" y="80" text-anchor="middle">OVERALL</text></svg>';
+}
+
+/* ---------- hiccups ---------- */
+function hiccups(st){
+  var out=[];
+  if(todayIdx<0){ out.push({sev:"info", t:"The plan starts Monday 23 November", d:"Nothing to flag yet. Use the time before then to set up GitHub and import the Notion page."}); return out; }
+  if(st.pace!==null && st.due>=5){
+    var pp=pct(st.pace);
+    if(st.pace<0.70) out.push({sev:"alert", t:"Behind pace: "+pp+"% of due work done", d:st.overdue.length+" items overdue. Cut scope: do Recall and Deep work today, and move job-hunt catch-up to Sunday.", jump:firstOverdueDay(st)});
+    else if(st.pace<0.85) out.push({sev:"warn", t:"Slipping: "+pp+"% of due work done", d:st.overdue.length+" items overdue. Clear the oldest one before starting today's blocks.", jump:firstOverdueDay(st)});
+  }
+  if(st.missedRun>=2) out.push({sev:"alert", t:st.missedRun+" days missed in a row", d:"Restart small: one Recall block today. Don't try to make up everything at once.", jump:todayClamp});
+  else if(st.missedRun===1) out.push({sev:"warn", t:"Yesterday was missed", d:"Keep the chain: tick today's main block, even a short version."});
+  var tops=topicStats(), weak=tops.filter(function(t){return t.rated>=3 && t.avg<3}), stale=tops.filter(function(t){
+    var unlockedFor = todayIdx - (t.unlock-1)*7; return unlockedFor>=7 && (!t.last || idxOf(TODAY)-idxOf(t.last)>=7); });
+  if(weak.length) out.push({sev:"warn", t:"Weak topics: "+weak.map(function(t){return t.topic}).join(", "), d:"Average confidence below 3 out of 5. These come back first in your daily recall; re-read their Focus Overview."});
+  if(stale.length) out.push({sev:"info", t:"Not practised for 7+ days: "+stale.slice(0,4).map(function(t){return t.topic}).join(", ")+(stale.length>4?" and "+(stale.length-4)+" more":""), d:"Rate a few questions from these in today's recall."});
+  if(st.appsDue>=5 && st.apps<0.7*st.appsDue) out.push({sev:"warn", t:"Applications behind: "+st.apps+" of "+st.appsDue+" due", d:"Referral first. Log each one with the counter in today's Job hunt block."});
+  if(st.msgsDue>=10 && st.msgs<0.7*st.msgsDue) out.push({sev:"warn", t:"Referral messages behind: "+st.msgs+" of "+st.msgsDue+" due", d:"Referrals convert several times better than cold applications. Send today's five first."});
+  var f=S.funnel;
+  if(st.apps>=30 && f.screens*15<st.apps) out.push({sev:"alert", t:"Screens not converting: "+f.screens+" from "+st.apps+" applications", d:"Below 1 in 15 after 30 applications points to targeting or the resume. Re-check title families and the resume's top third (Ch 43 §3.7)."});
+  if(f.technical>=4 && f.onsite===0) out.push({sev:"warn", t:"Technical rounds not converting", d:f.technical+" technical rounds, no onsite yet. Add two timed SQL and case sessions a week."});
+  if(f.onsite>=3 && f.offers===0) out.push({sev:"info", t:"Onsites without an offer yet", d:"Log every question asked in the Notion Mock Log and drill behavioural and case rounds (Ch 34, 37)."});
+  var en=Object.keys(S.log).filter(function(d){return d<=TODAY && S.log[d].energy}).sort().slice(-3).map(function(d){return S.log[d].energy});
+  var todayLog=S.log[TODAY]||{};
+  if(en.length===3 && (en[0]+en[1]+en[2])/3<=2) out.push({sev:"alert", t:"Energy low for three check-ins", d:"Burnout is the main way this plan fails. Take a light day: Recall only, and an early night."});
+  else if(todayLog.energy && todayLog.energy<=2) out.push({sev:"warn", t:"Low energy today", d:"Do the main block at half length and stop there."});
+  Object.keys(D.checkpoints).forEach(function(dn){
+    var gap=(dn-1)-todayIdx; if(gap<0||gap>3) return;
+    var open=D.checkpoints[dn].filter(function(t,i){return !ticked("cp"+dn+":"+i)}).length;
+    if(open) out.push({sev:"info", t:"Checkpoint on Day "+dn+(gap===0?" (today)":" in "+gap+" day"+(gap>1?"s":"")), d:open+" pass signal"+(open>1?"s":"")+" still open.", jump:dn-1});
+  });
+  var order={alert:0,warn:1,info:2}; out.sort(function(a,b){return order[a.sev]-order[b.sev]});
+  return out;
+}
+function firstOverdueDay(st){ var o=st.overdue.filter(function(it){return it.kind==="block"}).sort(function(a,b){return a.date<b.date?-1:1})[0]; return o?idxOf(o.date):undefined; }
+
+/* ---------- render: left rail ---------- */
+function renderLeft(st){
+  var day=D.days[todayClamp], h="";
+  var dayLabel = todayIdx<0 ? '<div class="day-big">'+(-todayIdx)+'<small>day'+(todayIdx===-1?"":"s")+' to go</small></div>'
+    : todayIdx>=N ? '<div class="day-big">'+N+'<small>/ '+N+' · complete</small></div>'
+    : '<div class="day-big tnum">'+(todayIdx+1)+'<small>/ '+N+'</small></div>';
+  var left = todayIdx<0? "Starts Mon 23 Nov" : todayIdx>=N ? "Plan finished" : (N-1-todayIdx)+" days left";
+  h+='<section class="card crest"><div class="willow" aria-hidden="true"></div><div class="eyebrow">The Almanac · '+esc(nice(TODAY))+'</div>'+dayLabel+
+     '<div class="meta"><span class="pill olive">Week '+day.week+' of '+WEEKS+'</span><span class="pill">'+esc(day.phase)+'</span><span class="pill ochre">'+left+'</span></div></section>';
+  var pace = st.pace===null ? "—" : pct(st.pace)+"%";
+  h+='<section class="card"><h3>Progress</h3><div class="ring-wrap">'+ring(st.pct)+'<div class="bars">'+
+     '<div class="bar-row"><div class="top"><span>On pace</span><b class="tnum">'+pace+'</b></div>'+bar(st.pace===null?0:st.pace, st.pace!==null&&st.pace<0.7?"rust":st.pace!==null&&st.pace<0.85?"ochre":"")+'</div>'+
+     '<div class="bar-row"><div class="top"><span>This week</span><b class="tnum">'+pct(st.wkPct)+'%</b></div>'+bar(st.wkPct)+'</div>'+
+     '</div></div><p class="small muted" style="margin:10px 0 0"><span class="tnum">'+st.done+'</span> of <span class="tnum">'+st.total+'</span> tasks ticked. "On pace" counts only what was due before today.</p></section>';
+  // harvest grid
+  var g='<div class="grid-head"><span></span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div><div class="harvest'+(WEEKS>13?" long":"")+'">';
+  for(var w=0; w<WEEKS; w++){
+    g+='<span class="wk">W'+(w+1)+'</span>';
+    for(var dI=0; dI<7; dI++){
+      var i=w*7+dI, s=dayStatus(i), cls="cell "+(s==="open"?"":s)+(i===todayIdx?" today":"")+(i===sel?" sel":"");
+      var dd=D.days[i];
+      g+='<button class="'+cls+'" data-act="goto" data-i="'+i+'" title="Day '+(i+1)+' · '+esc(dd.wd+" "+nice(dd.date))+' · '+esc(dd.focus)+'" aria-label="Day '+(i+1)+', '+s+'"></button>';
+    }
+  }
+  g+='</div>';
+  h+='<section class="card"><h3>Streak &amp; harvest</h3><div class="streak-nums"><div><b class="tnum">'+st.streak+'</b><span class="eyebrow">day streak</span></div><div><b class="tnum">'+st.best+'</b><span class="eyebrow">best</span></div><div><b class="tnum">'+st.missedTotal+'</b><span class="eyebrow">missed</span></div></div>'+g+
+     '<div class="legend"><span><i style="background:var(--olive);border-color:var(--olive)"></i>All blocks</span><span><i style="background:var(--ochre);border-color:var(--ochre)"></i>Some</span><span><i style="background:var(--alert-soft);border-color:var(--rust)"></i>Missed</span></div>'+
+     '<p class="note">A day counts for the streak when its main block (Deep work, Build or Mock) is ticked. Click any square to open that day.</p></section>';
+  // phases
+  var ph='';
+  PHASES.forEach(function(p){
+    var keys=[]; for(var i=p.startIdx;i<=p.endIdx;i++) keys=keys.concat(dayBlocks(D.days[i]));
+    var d=keys.filter(ticked).length, now = todayIdx>=p.startIdx && todayIdx<=p.endIdx;
+    ph+='<div class="phase'+(now?" now":"")+'"><b>'+esc(p.name)+'</b><span class="wks">W'+p.from+(p.to!==p.from?"–"+p.to:"")+'</span>'+bar(d/keys.length)+'</div>';
+  });
+  h+='<section class="card"><h3>The road</h3>'+ph+'</section>';
+  h+=fillPic(3,"vermeer-milkmaid.jpg","Johannes Vermeer, The Milkmaid","50% 35%");
+  h+=quoteCard(3,"claesz-vanitas.jpg","Pieter Claesz, Vanitas Still Life with the Spinario",230,"50% 70%","np");
+  h+=backupCard();
+  h+=fillPic(4,"cezanne-apples.jpg","Paul Cézanne, Still Life with Apples and a Pot of Primroses","40% 60%");
+  return h;
+}
+/* A painting that fills the leftover space at the bottom of a column in the #part views.
+   It never adds height: flex-basis 0, absolutely positioned card, and the 18px rail gap is cancelled. */
+function fillPic(partNo, img, alt, pos){
+  if(partNo===4) partNo=5;   /* the notebook row is now part 5 */
+  return '<div class="fill" data-p="'+partNo+'"><section class="card pic"><div class="frame"><img src="'+img+'" alt="'+esc(alt)+'" style="object-position:'+(pos||"50% 50%")+'" loading="lazy"></div></section></div>';
+}
+/* In #part1-4 the layout stretches to the embed's full height, so the fill paintings reach its bottom edge.
+   min-height only: if the embed is shorter than the content, nothing changes. */
+function sizeParts(){
+  var app=document.getElementById("app"), p=part();
+  if(p>=1 && p<=5 && p!==4){ var z=parseFloat(document.documentElement.style.zoom||1)||1; app.style.minHeight=Math.max(0, Math.floor(window.innerHeight/z - 49))+"px"; }
+  else app.style.minHeight="";
+}
+function checkFills(){
+  [].forEach.call(document.querySelectorAll(".fill"), function(f){
+    var c=f.firstElementChild; if(c) c.style.visibility = (f.clientHeight-18 < 90) ? "hidden" : "visible";
+  });
+}
+function backupCard(){
+  var h="";
+  var when = lastSaved? "saved "+pad(lastSaved.getHours())+":"+pad(lastSaved.getMinutes()) : "saved";
+  h+='<section class="card backup np"><h3>Backup</h3><div class="saved'+(storageOK?"":" bad")+'"><i></i>'+(storageOK?"Progress "+when+" in this browser":"This browser blocks saving. Copy a backup code after each session.")+'</div>'+
+     '<p class="note">Ticks live in this browser only. To move to another computer, copy the code there and restore it.</p>'+
+     '<p class="note" style="margin-top:4px">Dashboard version 18</p>'+
+     '<textarea id="bk" aria-label="Backup code" placeholder="Paste a backup code here to restore">'+'</textarea>'+
+     '<div class="row"><button class="btn" data-act="copy">Copy backup code</button><button class="btn" data-act="restore">Restore</button></div>'+
+     (backupMsg?'<p class="note" role="status">'+esc(backupMsg)+'</p>':'')+
+     (confirmRestore?'<div class="confirm">Replace all current progress with this backup? <div class="row"><button class="btn primary" data-act="restore-yes">Replace</button><button class="btn" data-act="restore-no">Cancel</button></div></div>':'')+'</section>';
+  return h;
+}
+function quoteCard(side,img,alt,hgt,pos,cls){
+  var base = Math.max(0,todayIdx);
+  var q=QUOTES[((base*5+side+quoteShift*5)%QUOTES.length+QUOTES.length)%QUOTES.length];
+  return '<section class="card quote'+(cls?" "+cls:"")+'"><div class="frame"><img src="'+img+'" alt="'+esc(alt)+'" style="height:'+hgt+'px;object-position:'+pos+'" loading="lazy"></div>'+
+    '<blockquote>“'+esc(q[0])+'”</blockquote><div class="row"><cite>'+esc(q[1])+'</cite><button class="linkish" data-act="quote">Another</button></div></section>';
+}
+
+/* ---------- notebook (one page per day; stored in S.log[date].note) ---------- */
+function words(t){ return ((t||"").trim().match(/\S+/g)||[]).length; }
+function notebookCard(day, lg){
+  var prev=Object.keys(S.log).filter(function(d){ return d<day.date && S.log[d].note && S.log[d].note.trim() && idxOf(d)>=0 && idxOf(d)<N; }).sort().reverse().slice(0,4);
+  var h='<section class="card notebook np"><h3>Notebook</h3><div class="eyebrow">Day '+day.n+' · '+esc(longDate(day))+'</div>'+
+    '<label class="sr" for="note">Notes for Day '+day.n+'</label>'+
+    '<textarea id="note" class="lined" data-act="note" spellcheck="true" placeholder="What you learned today, mistakes to fix, questions to revisit, what slipped and what helped. On Sundays: next week’s three priorities.">'+esc(lg.note||"")+'</textarea>'+
+    '<div class="nb-foot"><span class="saved"><i></i><span id="nbstat">Saves as you type</span></span><span class="eyebrow tnum" id="nbwc">'+words(lg.note)+' words</span></div>';
+  if(prev.length){
+    h+='<div class="eyebrow" style="margin-top:16px">Earlier pages</div>';
+    prev.forEach(function(d){ var t=S.log[d].note.trim().replace(/\s+/g," ");
+      h+='<button class="page" data-act="goto" data-i="'+idxOf(d)+'"><b>Day '+(idxOf(d)+1)+' · '+esc(nice(d))+'</b><span>'+esc(t.length>110?t.slice(0,110)+"…":t)+'</span></button>'; });
+  }
+  return h+'</section>';
+}
+
+/* ---------- render: centre ---------- */
+function renderCenter(){
+  var day=D.days[sel], blocks=blocksFor(day), keys=dayBlocks(day), nd=keys.filter(ticked).length;
+  var h='<section class="banner"><img src="night-watch.jpg" alt="Rembrandt, The Night Watch"><div class="tools"><button data-act="theme" aria-label="Change colour theme">Theme: '+esc(theme)+'</button></div>'+
+    '<div class="txt"><div class="eyebrow">Decision Scientist · Risk DS · Fraud Strategy Lead</div><h1>Offer in 90 Days</h1><p>'+
+    (todayIdx<0?"The march begins on Monday, 23 November. Two hours a day, "+N+" days, one offer.":"Two hours a day. Today's orders are below.")+'</p></div></section>';
+  var isToday = sel===todayIdx;
+  h+='<div class="daynav"><button class="btn" data-act="prev" '+(sel===0?"disabled":"")+' aria-label="Previous day">‹ Prev</button>'+
+     '<div class="when"><b>'+esc(longDate(day))+'</b><span>Day '+day.n+' · Week '+day.week+(isToday?" · Today":sel<todayIdx?" · Past":" · Upcoming")+'</span></div>'+
+     '<button class="btn" data-act="next" '+(sel===N-1?"disabled":"")+' aria-label="Next day">Next ›</button>'+
+     (sel!==todayClamp?'<button class="btn primary" data-act="today">Today</button>':'')+'</div>';
+  h+='<section class="card today-head"><div class="eyebrow">'+esc(day.phase)+' · '+esc(day.theme)+'</div><h2>'+esc(day.focus)+'</h2>'+
+     '<div class="dayprog"><span class="eyebrow tnum">'+nd+' of '+keys.length+' blocks</span>'+bar(nd/keys.length)+'</div>'+
+     (day.cp?'<div class="ribbon"><b>'+esc(day.cp.replace("CHECKPOINT","Checkpoint"))+' today.</b> Tick its pass signals below, then decide: carry on, speed up, or apply the fix.</div>':'')+'</section>';
+  blocks.forEach(function(b){
+    var k="d"+day.n+":"+b.k, on=ticked(k), id="t_"+k.replace(":","_");
+    h+='<section class="card block'+(on?" is-done":"")+'"><input type="checkbox" class="tick" id="'+id+'" data-act="tick" data-k="'+k+'" '+(on?"checked":"")+'>'+
+       '<div class="body"><div class="head"><label for="'+id+'">'+esc(b.name)+'</label><span class="mins">'+esc(b.mins)+'</span></div>'+traceHTML(b.book)+'<p>'+esc(b.text)+'</p>';
+    if(b.k==="recall") h+=renderDrill(day);
+    if(b.done) h+='<div class="doneline"><b>Done when</b>'+esc(b.done)+'</div>';
+    if(b.refs) h+='<div class="refs">Book: '+esc(b.refs.replace(/^((?:ch\d+|appendix)_[a-z0-9_]+\.md).*/,"book/$1"))+'</div>';
+    if(b.hunt) h+=renderSteppers(day);
+    h+='</div></section>';
+  });
+  // weekly outputs
+  var outs=D.outputs[day.week]||[];
+  if(outs.length){
+    var sun=D.days[day.week*7-1];
+    h+='<section class="card outputs"><h3>This week’s outputs</h3><p class="small muted" style="margin:-4px 0 6px">Due by Sunday '+esc(nice(sun.date))+'. These are what you can show an interviewer.</p>';
+    outs.forEach(function(t,i){ var k="w"+day.week+":o"+i, on=ticked(k), id="t_"+k.replace(":","_");
+      h+='<div class="check'+(on?" on":"")+'"><input type="checkbox" class="tick sm" id="'+id+'" data-act="tick" data-k="'+k+'" '+(on?"checked":"")+'><label for="'+id+'">'+esc(t)+'</label></div>'; });
+    h+='</section>';
+  }
+  Object.keys(D.checkpoints).forEach(function(dn){
+    var cd=D.days[dn-1]; if(cd.week!==day.week) return;
+    h+='<section class="card"><h3>Checkpoint · Day '+dn+'</h3><p class="small muted" style="margin:-4px 0 6px">'+esc(longDate(cd))+'. Pass all signals to stay on plan.</p>';
+    D.checkpoints[dn].forEach(function(t,i){ var k="cp"+dn+":"+i, on=ticked(k), id="t_"+k.replace(":","_");
+      h+='<div class="check'+(on?" on":"")+'"><input type="checkbox" class="tick sm" id="'+id+'" data-act="tick" data-k="'+k+'" '+(on?"checked":"")+'><label for="'+id+'">'+esc(t)+'</label></div>'; });
+    h+='</section>';
+  });
+  // check-in
+  var lg=S.log[day.date]||{};
+  var en=[[1,"Drained"],[2,"Low"],[3,"Steady"],[4,"Good"],[5,"Sharp"]].map(function(e){return '<button data-act="energy" data-v="'+e[0]+'" aria-pressed="'+(lg.energy===e[0])+'">'+e[0]+' · '+e[1]+'</button>'}).join("");
+  h+='<section class="card"><h3>Evening check-in</h3><div class="eyebrow">Energy</div><div class="energy">'+en+'</div>'+
+     '<p class="note" style="margin:0">Write the day’s notes in the Notebook at the bottom of the page.</p></section>';
+  h+=keyIdeasCard(day);
+  h+=notebookCard(day, lg);
+  return h;
+}
+function renderDrill(day){
+  var ids=picksFor(day);
+  if(!ids) return '<p class="note">Your five questions are chosen on the day, from what you have unlocked by then.</p>';
+  var h='<div class="drill">';
+  ids.forEach(function(id){
+    var q=QBYID[id]; if(!q) return; var r=S.drill[id], open=revealed[day.date+id];
+    var ratedHere = r && r.t>=day.date;
+    h+='<div class="q'+(ratedHere?" rated":"")+'"><div class="qtop"><div class="qtext">'+esc(q.q)+'</div><span class="tag">'+esc(q.topic)+' · '+esc(q.pri)+'</span></div>'+
+       (open?'<div class="ans"><b>Say first: </b>'+esc(q.a)+'<div class="refs">'+esc(q.id)+' · '+esc(q.ref)+'</div></div>':'')+
+       '<div class="qrow">'+(open?'':'<button class="linkish" data-act="reveal" data-id="'+id+'">Reveal answer</button>')+
+       '<span class="seg" role="group" aria-label="Rate your answer">'+[1,2,3,4,5].map(function(v){return '<button data-act="rate" data-id="'+id+'" data-v="'+v+'" aria-pressed="'+(!!(r&&r.c===v&&ratedHere))+'" title="'+["","Couldn’t answer","Shaky","Okay","Good","Nailed it"][v]+'">'+v+'</button>'}).join("")+'</span></div></div>';
+  });
+  return h+'</div><p class="note">1 = couldn’t answer · 5 = nailed it. Low scores come back sooner. Rating all five ticks this block.</p>';
+}
+function renderSteppers(day){
+  var lg=S.log[day.date]||{};
+  function st(k,label,target){ return '<div class="stepper"><span>'+label+'</span><button data-act="log" data-k="'+k+'" data-v="-1" aria-label="Remove one">−</button><b class="tnum">'+(+lg[k]||0)+'</b><button data-act="log" data-k="'+k+'" data-v="1" aria-label="Add one">+</button>'+(target?'<em>target '+target+'</em>':'')+'</div>'; }
+  return '<div class="steppers">'+st("apps","Applications sent",day.appsTarget)+st("msgs","Referral messages",day.msgsTarget)+'</div>';
+}
+
+/* ---------- render: right rail ---------- */
+function renderRight(st){
+  var hs=hiccups(st), h='<section class="card"><div class="frame" style="margin-bottom:12px"><img src="church-parthenon.jpg" alt="Frederic Edwin Church, The Parthenon" style="height:120px;object-position:50% 45%" loading="lazy"></div><h3>Field report</h3>';
+  if(!hs.length) h+='<div class="clear">'+LEAF+'<div><b>Clear skies.</b><div class="small muted">On pace, no missed days, no weak topics, funnel on target.</div></div></div>';
+  hs.forEach(function(f){ h+='<div class="flag '+f.sev+'"><span class="stripe"></span><div><span class="sev">'+(f.sev==="alert"?"Act now":f.sev==="warn"?"Watch":"Note")+'</span><b>'+esc(f.t)+'</b><div class="d">'+esc(f.d)+'</div>'+
+    (f.jump!==undefined && f.jump!==sel?'<button class="linkish" data-act="goto" data-i="'+f.jump+'">Open Day '+(f.jump+1)+'</button>':'')+'</div></div>'; });
+  h+='</section>';
+  h+=fillPic(1,"avercamp-winter.jpg","Hendrick Avercamp, Winter Landscape with Ice Skaters","50% 55%");
+  var F=S.funnel;
+  function row(name,sub,val,k){ return '<div class="frow"><div class="nm">'+name+'<em>'+sub+'</em></div>'+(k?'<div class="mini"><button data-act="funnel" data-k="'+k+'" data-v="-1" aria-label="Remove one '+name+'">−</button><b class="tnum">'+val+'</b><button data-act="funnel" data-k="'+k+'" data-v="1" aria-label="Add one '+name+'">+</button></div>':'<div class="mini"><b class="tnum">'+val+'</b></div>')+'</div>'; }
+  var rate = st.apps? (F.screens/st.apps*100).toFixed(0)+"% screen rate":"no applications yet";
+  h+='<section class="card"><h3>Job funnel</h3>'+
+     row("Referral messages","target to date "+st.msgsDue,st.msgs)+row("Applications","target to date "+st.appsDue+" · plan "+APPS_PLAN,st.apps)+
+     row("Screens",rate,F.screens,"screens")+row("Technical rounds","",F.technical,"technical")+row("Onsites","target 2+ by Day "+CP_ONSITE,F.onsite,"onsite")+row("Offers","goal: 1+ at 40 LPA",F.offers,"offers")+
+     '<p class="note">Log messages and applications in each day’s Job hunt block. Add a screen, round or offer here the day it happens.</p></section>';
+  h+='<section class="card pic" data-p="2"><div class="frame"><img src="mignon-flowers.jpg" alt="Abraham Mignon, Still Life with Flowers and a Watch" style="height:230px;object-position:50% 40%" loading="lazy"></div></section>';
+  var tops=topicStats(), th='';
+  tops.forEach(function(t){
+    var cls = t.avg===null?"":t.avg<3?"rust":t.avg<4?"ochre":"";
+    th+='<div class="topic"><span>'+esc(t.topic)+'</span><span>'+(t.avg===null?"not rated":t.avg.toFixed(1)+" / 5")+' · '+t.rated+'/'+t.n+'</span>'+bar(t.avg===null?0:t.avg/5,cls)+'</div>';
+  });
+  h+='<section class="card"><h3>Topic strength</h3>'+(th||'<p class="small muted">Topics appear as the plan unlocks them.</p>')+'<p class="note">Average of your recall ratings in each unlocked topic, and how many of its questions you have rated.</p></section>';
+  h+=fillPic(3,"saenredam-church.jpg","Pieter Saenredam, Interior of the St Odulphuskerk in Assendelft","50% 50%");
+  h+=quoteCard(4,"van-gogh-oleanders.jpg","Vincent van Gogh, Oleanders",230,"50% 35%","np");
+  h+=quoteCard(1,"morris-willow.jpg","William Morris, Willow pattern",90,"50% 50%","np");
+  h+=fillPic(4,"hidley-poestenkill.jpg","Joseph H. Hidley, Poestenkill, New York","50% 40%");
+  return h;
+}
+
+/* ---------- render ---------- */
+function render(){
+  var st=stats(), pt=part(), m=pt?"full":mode();
+  document.getElementById("app").setAttribute("data-mode", m);
+  var keepScroll = window.scrollY, focusId = document.activeElement && document.activeElement.id;
+  if(m==="full"||m==="left") document.getElementById("left").innerHTML=renderLeft(st);
+  if(m==="full"||m==="today") document.getElementById("center").innerHTML=renderCenter();
+  if(m==="full"||m==="right") document.getElementById("right").innerHTML=renderRight(st);
+  document.documentElement.classList.toggle("parts", pt>=1 && pt<=5 && pt!==4);
+  if(pt && pt!==4 && pt!==6) applyPart(pt);
+  var bm=document.getElementById("bookmap"), showBm = (mode()==="full" && !pt) || pt===4;
+  bm.hidden=!showBm; if(showBm) bm.innerHTML=renderBookMap();
+  sizeParts(); checkFills();
+  document.getElementById("app").style.display = (pt===4 || pt===6) ? "none" : "";
+  document.getElementById("credits").hidden = !((mode()==="full" && !pt) || pt===6);
+  document.documentElement.classList.toggle("p4", pt===4);
+  document.documentElement.classList.toggle("p6", pt===6);
+  if(focusId){ var el=document.getElementById(focusId); if(el && el.id!=="note" && el.id!=="bk") el.focus({preventScroll:true}); }
+  window.scrollTo(0, keepScroll);
+}
+
+/* ---------- events ---------- */
+function setTick(k,v){ if(v) S.ticks[k]=1; else delete S.ticks[k]; save(); }
+document.addEventListener("change", function(e){
+  var t=e.target; if(t.getAttribute("data-act")==="tick"){ setTick(t.getAttribute("data-k"), t.checked); render(); }
+});
+var noteTimer=null;
+document.addEventListener("input", function(e){
+  var t=e.target; if(t.getAttribute("data-act")!=="note") return;
+  var day=D.days[sel]; clearTimeout(noteTimer);
+  var wc=document.getElementById("nbwc"), st=document.getElementById("nbstat");
+  if(wc) wc.textContent=words(t.value)+" words"; if(st) st.textContent="Saving…";
+  noteTimer=setTimeout(function(){ var lg=S.log[day.date]||(S.log[day.date]={}); lg.note=t.value.slice(0,20000); save();
+    if(st) st.textContent = storageOK ? "Saved" : "Not saved: this browser blocks storage"; }, 400);
+});
+document.addEventListener("click", function(e){
+  var b=e.target.closest("[data-act]"); if(!b || b.tagName==="INPUT" || b.tagName==="TEXTAREA") return;
+  var a=b.getAttribute("data-act"), day=D.days[sel];
+  if(a==="prev"&&sel>0){sel--; broadcastSel(); render(); scrollTopCenter();}
+  else if(a==="next"&&sel<N-1){sel++; broadcastSel(); render(); scrollTopCenter();}
+  else if(a==="today"){sel=todayClamp; broadcastSel(); render(); scrollTopCenter();}
+  else if(a==="goto"){ var inBm=!!b.closest(".bookmap"); sel=+b.getAttribute("data-i"); bmCh=inBm?dayChapter(D.days[sel]):null; broadcastSel(); render(); if(!inBm) scrollTopCenter(); }
+  else if(a==="quote"){quoteShift++; render();}
+  else if(a==="bmch"){ bmCh=b.getAttribute("data-c"); render(); }
+  else if(a==="theme"){ theme = theme==="auto"?"light":theme==="light"?"dark":"auto"; try{localStorage.setItem(THEMEKEY,theme)}catch(x){} applyTheme(theme); render(); }
+  else if(a==="reveal"){ revealed[day.date+b.getAttribute("data-id")]=1; render(); }
+  else if(a==="rate"){
+    var id=b.getAttribute("data-id"), v=+b.getAttribute("data-v");
+    S.drill[id]={c:v, t:(TODAY>day.date?TODAY:day.date)}; revealed[day.date+id]=1;
+    var ids=S.picks[day.date]||[], all=ids.length && ids.every(function(x){var r=S.drill[x]; return r && r.t>=day.date});
+    if(all) S.ticks["d"+day.n+":recall"]=1;
+    save(); render();
+  }
+  else if(a==="log"){
+    var k=b.getAttribute("data-k"), lg=S.log[day.date]||(S.log[day.date]={});
+    lg[k]=Math.max(0,(+lg[k]||0)+(+b.getAttribute("data-v"))); save(); render();
+  }
+  else if(a==="funnel"){ var fk=b.getAttribute("data-k"); S.funnel[fk]=Math.max(0,(S.funnel[fk]||0)+(+b.getAttribute("data-v"))); save(); render(); }
+  else if(a==="energy"){ var lg2=S.log[day.date]||(S.log[day.date]={}); var v2=+b.getAttribute("data-v"); lg2.energy = lg2.energy===v2?undefined:v2; if(lg2.energy===undefined) delete lg2.energy; save(); render(); }
+  else if(a==="copy"){
+    var code="O90:"+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+    var ta=document.getElementById("bk"); ta.value=code;
+    var done=function(){ backupMsg="Backup code copied. Paste it somewhere safe, such as a Notion page."; render(); };
+    var fail=function(){ ta.focus(); ta.select(); backupMsg="Select-all is done: press Ctrl+C (or Cmd+C) to copy the code."; var m=document.querySelector(".backup .note[role=status]"); if(m) m.textContent=backupMsg; else { var p=document.createElement("p"); p.className="note"; p.setAttribute("role","status"); p.textContent=backupMsg; ta.parentNode.appendChild(p);} };
+    try{ navigator.clipboard.writeText(code).then(done, fail); }catch(x){ fail(); }
+  }
+  else if(a==="restore"){
+    var raw=(document.getElementById("bk").value||"").trim();
+    try{
+      if(raw.indexOf("O90:")!==0) throw 0;
+      var obj=JSON.parse(decodeURIComponent(escape(atob(raw.slice(4)))));
+      if(!obj||typeof obj!=="object"||!obj.ticks) throw 0;
+      confirmRestore=normalise(obj); backupMsg=""; render();
+    }catch(x){ backupMsg="That isn’t a valid backup code. It should start with O90: and be pasted in full."; confirmRestore=null; render(); }
+  }
+  else if(a==="restore-yes"&&confirmRestore){ S=confirmRestore; confirmRestore=null; save(); backupMsg="Progress restored."; render(); }
+  else if(a==="restore-no"){ confirmRestore=null; backupMsg=""; render(); }
+});
+function revealedReset(){}
+function scrollTopCenter(){ if(mode()==="full" && !document.documentElement.classList.contains("stack")) return; var c=document.getElementById("center"); if(c && mode()!=="left" && mode()!=="right") c.scrollIntoView({block:"start"}); }
+/* ---------- layout fitting ----------
+   Mouse/trackpad screens (laptops, Notion desktop): always three columns. Below 880px of width the
+   whole dashboard is scaled down to fit, so shrinking the window never pushes the widgets to the bottom.
+   Touch screens (phones, tablets): the columns stack instead. */
+var DESIGN_MIN=880;
+function fitLayout(){
+  var root=document.documentElement, w=window.innerWidth, touch=false;
+  try{ touch = window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches; }catch(x){}
+  root.classList.remove("mid","stack","stack1","single"); root.style.zoom="";
+  if(mode()!=="full" && !part()){            /* #left / #today / #right: one column, never scaled */
+    root.classList.add("single"); if(w<=720) root.classList.add("stack1"); return;
+  }
+  if(touch && w<861){ root.classList.add("stack"); if(w<=720) root.classList.add("stack1"); return; }
+  if(w<1181) root.classList.add("mid");
+  if(w<DESIGN_MIN) root.style.zoom=String(Math.max(0.45, w/DESIGN_MIN));
+}
+fitLayout();
+var fitTimer=null; window.addEventListener("resize", function(){ clearTimeout(fitTimer); fitTimer=setTimeout(function(){ fitLayout(); sizeParts(); checkFills(); },60); });
+try{ new ResizeObserver(function(){ checkFills(); }).observe(document.getElementById("app")); }catch(x){}
+try{ document.fonts.ready.then(checkFills); }catch(x){}
+window.addEventListener("hashchange", function(){ fitLayout(); render(); });
+render();
+})();
+</script>
+</body>
+</html>
